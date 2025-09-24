@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>PIN Authentication</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" crossorigin="anonymous" />
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; font-family: Arial, sans-serif; }
+    body { display:flex; height:100vh; }
+
+    .left { flex:1; display:flex; justify-content:center; align-items:center; color:white; background:linear-gradient(135deg,#f79759,#d63384,#6f42c1); flex-direction:column; }
+    .left h1 { font-size:50px; margin-bottom:20px; }
+
+    .right { flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; }
+    h2 { margin-bottom:20px; }
+
+    .pin-dots { display:flex; gap:10px; margin-bottom:30px; }
+    .dot { width:15px; height:15px; border-radius:50%; border:2px solid #d63384; background:white; }
+    .dot.filled { background:#d63384; }
+
+    .keypad { display:grid; grid-template-columns:repeat(3,80px); gap:15px; justify-content:center; }
+    .btn { width:80px; height:80px; border:2px solid black; border-radius:50%; font-size:22px; cursor:pointer; background:white; transition:0.2s; }
+    .btn:hover { background:#d63384; color:white; }
+    .btn i { font-size:22px; }
+  </style>
+</head>
+<body>
+  <!-- Left Section -->
+  <div class="left">
+    <h1>CBS Pakistan</h1>
+    <h1>ePOS</h1>
+  </div>
+
+  <!-- Right Section -->
+  <div class="right">
+    <h2>Enter your PIN!</h2>
+    <div class="pin-dots">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+
+    <!-- Keypad -->
+    <div class="keypad">
+      <button class="btn" data-value="1">1</button>
+      <button class="btn" data-value="2">2</button>
+      <button class="btn" data-value="3">3</button>
+      <button class="btn" data-value="4">4</button>
+      <button class="btn" data-value="5">5</button>
+      <button class="btn" data-value="6">6</button>
+      <button class="btn" data-value="7">7</button>
+      <button class="btn" data-value="8">8</button>
+      <button class="btn" data-value="9">9</button>
+      <button class="btn" onclick="changePIN()">⚙️</button>
+      <button class="btn" data-value="0">0</button>
+      <button class="btn" data-value="Backspace"><i class="fa-solid fa-delete-left"></i></button>
+    </div>
+  </div>
+
+  <script>
+    // ✅ Guard: agar login nahi hua toh wapas login bhejo
+    if (sessionStorage.getItem("loginAuth") !== "true") {
+      window.location.href = "login.html";
+    }
+
+    // ✅ Default PIN set
+    if (!localStorage.getItem("pinCode")) {
+      localStorage.setItem("pinCode", "123456");
+    }
+
+    const dots = document.querySelectorAll(".dot");
+    let enteredPIN = "";
+
+    document.querySelectorAll(".btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const val = btn.dataset.value;
+        if (val === "Backspace") {
+          if (enteredPIN.length > 0) {
+            enteredPIN = enteredPIN.slice(0, -1);
+            updateDots();
+          }
+        } else if (!isNaN(val)) {
+          if (enteredPIN.length < 6) {
+            enteredPIN += val;
+            updateDots();
+            if (enteredPIN.length === 6) {
+              checkPIN();
+            }
+          }
+        }
+      });
+    });
+
+    function updateDots() {
+      dots.forEach((dot, i) => {
+        if (i < enteredPIN.length) dot.classList.add("filled");
+        else dot.classList.remove("filled");
+      });
+    }
+
+    function checkPIN() {
+      const savedPin = localStorage.getItem("pinCode");
+      if (enteredPIN === savedPin) {
+        sessionStorage.setItem("pinAuth", "true"); // ✅ Correct flag
+        window.location.href = "pos.html";
+      } else {
+        alert("❌ Wrong PIN!");
+        enteredPIN = "";
+        updateDots();
+      }
+    }
+
+    function changePIN() {
+      const savedPin = localStorage.getItem("pinCode");
+      const oldPin = prompt("Enter your current PIN:");
+      if (oldPin !== savedPin) { alert("❌ Incorrect old PIN!"); return; }
+      const newPin = prompt("Enter new 6-digit PIN:");
+      if (!newPin || !/^\d{6}$/.test(newPin)) { alert("❌ Invalid PIN! Must be 6 digits."); return; }
+      const confirmPin = prompt("Confirm new PIN:");
+      if (newPin !== confirmPin) { alert("❌ PINs do not match!"); return; }
+      localStorage.setItem("pinCode", newPin);
+      alert("✅ PIN changed successfully!");
+    }
+  </script>
+</body>
+</html>
